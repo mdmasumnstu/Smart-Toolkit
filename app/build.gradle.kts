@@ -73,6 +73,9 @@ android {
     localeFilters += listOf("en")
   }
   packaging {
+    jniLibs {
+      useLegacyPackaging = true
+    }
     resources {
       excludes += listOf(
         "/META-INF/{AL2.0,LGPL2.1}",
