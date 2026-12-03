@@ -113,13 +113,13 @@ fun AppDrawer(
 
                     Column {
                         Text(
-                            text = "Smart QR",
+                            text = "Smart Toolkit",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
-                            text = "Scanner & Document Studio",
+                            text = "QR, PDF & Offline Studio",
                             fontSize = 12.sp,
                             color = Color.White.copy(alpha = 0.88f)
                         )

@@ -5,19 +5,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 
 /**
  * Vibrant Aurora Prism studio canvas for Light and Dark modes.
- * Combines luminous multi-hue radial glows (Sapphire, Violet, Cyan, Rose, Amber)
- * with subtle architectural geometry so colorful cards pop cleanly.
+ * Uses drawWithCache + batched drawPoints so brushes, paths, and dot coordinates
+ * are allocated once per viewport size rather than every frame.
  */
 @Composable
 fun AppStudioBackground(modifier: Modifier = Modifier) {
@@ -40,17 +42,13 @@ fun AppStudioBackground(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .drawBehind {
-                // 1. Multi-stop diagonal aurora base wash
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(baseTop, baseMid, baseBottom),
-                        start = Offset.Zero,
-                        end = Offset(size.width, size.height)
-                    )
+            .drawWithCache {
+                val baseBrush = Brush.linearGradient(
+                    colors = listOf(baseTop, baseMid, baseBottom),
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height)
                 )
 
-                // 2. Soft diagonal light ribbon across the upper canvas
                 val ribbonPath = Path().apply {
                     moveTo(0f, size.height * 0.15f)
                     lineTo(size.width, 0f)
@@ -58,97 +56,84 @@ fun AppStudioBackground(modifier: Modifier = Modifier) {
                     lineTo(0f, size.height * 0.42f)
                     close()
                 }
-                drawPath(path = ribbonPath, color = ribbonColor)
 
-                // 3. Top-right electric sapphire aurora
                 val topGlowRadius = size.maxDimension * 0.68f
                 val topCenter = Offset(size.width * 0.90f, size.height * 0.06f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(topRightGlow, Color.Transparent),
-                        center = topCenter,
-                        radius = topGlowRadius
-                    ),
-                    radius = topGlowRadius,
-                    center = topCenter
+                val topGlowBrush = Brush.radialGradient(
+                    colors = listOf(topRightGlow, Color.Transparent),
+                    center = topCenter,
+                    radius = topGlowRadius
                 )
 
-                // 4. Mid-left vibrant violet aurora
                 val midGlowRadius = size.maxDimension * 0.56f
                 val midCenter = Offset(size.width * 0.04f, size.height * 0.40f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(midLeftGlow, Color.Transparent),
-                        center = midCenter,
-                        radius = midGlowRadius
-                    ),
-                    radius = midGlowRadius,
-                    center = midCenter
+                val midGlowBrush = Brush.radialGradient(
+                    colors = listOf(midLeftGlow, Color.Transparent),
+                    center = midCenter,
+                    radius = midGlowRadius
                 )
 
-                // 5. Bottom-left aqua cyan aurora
                 val bottomLeftRadius = size.maxDimension * 0.58f
                 val bottomLeftCenter = Offset(size.width * 0.12f, size.height * 0.92f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(bottomLeftGlow, Color.Transparent),
-                        center = bottomLeftCenter,
-                        radius = bottomLeftRadius
-                    ),
-                    radius = bottomLeftRadius,
-                    center = bottomLeftCenter
+                val bottomLeftBrush = Brush.radialGradient(
+                    colors = listOf(bottomLeftGlow, Color.Transparent),
+                    center = bottomLeftCenter,
+                    radius = bottomLeftRadius
                 )
 
-                // 6. Bottom-right warm rose-magenta glow
                 val bottomRightRadius = size.maxDimension * 0.48f
                 val bottomRightCenter = Offset(size.width * 0.94f, size.height * 0.80f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(bottomRightGlow, Color.Transparent),
-                        center = bottomRightCenter,
-                        radius = bottomRightRadius
-                    ),
-                    radius = bottomRightRadius,
-                    center = bottomRightCenter
+                val bottomRightBrush = Brush.radialGradient(
+                    colors = listOf(bottomRightGlow, Color.Transparent),
+                    center = bottomRightCenter,
+                    radius = bottomRightRadius
                 )
 
-                // 7. Architectural concentric precision rings
                 val topRingCenter = Offset(size.width * 0.96f, size.height * 0.05f)
-                drawCircle(
-                    color = accentArcOuter,
-                    radius = size.minDimension * 0.48f,
-                    center = topRingCenter,
-                    style = Stroke(width = 1.4.dp.toPx())
-                )
-                drawCircle(
-                    color = accentArcInner,
-                    radius = size.minDimension * 0.68f,
-                    center = topRingCenter,
-                    style = Stroke(width = 1.1.dp.toPx())
-                )
+                val topOuterRadius = size.minDimension * 0.48f
+                val topInnerRadius = size.minDimension * 0.68f
+                val bottomRingCenter = Offset(size.width * 0.02f, size.height * 0.96f)
+                val bottomRingRadius = size.minDimension * 0.42f
+                val strokeOuter = Stroke(width = 1.4.dp.toPx())
+                val strokeInner = Stroke(width = 1.1.dp.toPx())
 
-                drawCircle(
-                    color = accentArcInner,
-                    radius = size.minDimension * 0.42f,
-                    center = Offset(size.width * 0.02f, size.height * 0.96f),
-                    style = Stroke(width = 1.1.dp.toPx())
-                )
-
-                // 8. Crisp architectural dot matrix
                 val step = 28.dp.toPx()
-                val dotRadius = 1.2.dp.toPx()
-                var y = step * 0.5f
-                while (y < size.height) {
-                    var x = step * 0.5f
-                    while (x < size.width) {
-                        drawCircle(
-                            color = dotColor,
-                            radius = dotRadius,
-                            center = Offset(x, y)
-                        )
-                        x += step
+                val dotDiameter = 2.4.dp.toPx()
+                val canvasWidth = size.width
+                val canvasHeight = size.height
+                val dotOffsets = buildList {
+                    var y = step * 0.5f
+                    while (y < canvasHeight) {
+                        var x = step * 0.5f
+                        while (x < canvasWidth) {
+                            add(Offset(x, y))
+                            x += step
+                        }
+                        y += step
                     }
-                    y += step
+                }
+
+                onDrawBehind {
+                    drawRect(brush = baseBrush)
+                    drawPath(path = ribbonPath, color = ribbonColor)
+                    drawCircle(brush = topGlowBrush, radius = topGlowRadius, center = topCenter)
+                    drawCircle(brush = midGlowBrush, radius = midGlowRadius, center = midCenter)
+                    drawCircle(brush = bottomLeftBrush, radius = bottomLeftRadius, center = bottomLeftCenter)
+                    drawCircle(brush = bottomRightBrush, radius = bottomRightRadius, center = bottomRightCenter)
+
+                    drawCircle(color = accentArcOuter, radius = topOuterRadius, center = topRingCenter, style = strokeOuter)
+                    drawCircle(color = accentArcInner, radius = topInnerRadius, center = topRingCenter, style = strokeInner)
+                    drawCircle(color = accentArcInner, radius = bottomRingRadius, center = bottomRingCenter, style = strokeInner)
+
+                    if (dotOffsets.isNotEmpty()) {
+                        drawPoints(
+                            points = dotOffsets,
+                            pointMode = PointMode.Points,
+                            color = dotColor,
+                            strokeWidth = dotDiameter,
+                            cap = StrokeCap.Round
+                        )
+                    }
                 }
             }
     )

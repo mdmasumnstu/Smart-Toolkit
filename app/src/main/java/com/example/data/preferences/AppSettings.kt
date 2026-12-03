@@ -2,9 +2,13 @@ package com.example.data.preferences
 
 import android.content.Context
 import android.content.SharedPreferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 data class MyQrProfile(
     val fullName: String = "",
@@ -47,35 +51,51 @@ data class MyQrProfile(
 }
 
 class AppSettingsManager(context: Context) {
-    private val prefs: SharedPreferences =
-        context.getSharedPreferences("smart_qr_prefs", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs: SharedPreferences by lazy {
+        appContext.getSharedPreferences("smart_qr_prefs", Context.MODE_PRIVATE)
+    }
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _themeMode = MutableStateFlow(prefs.getString(KEY_THEME_MODE, "SYSTEM") ?: "SYSTEM")
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
-    private val _vibrateOnScan = MutableStateFlow(prefs.getBoolean(KEY_VIBRATE, true))
+    private val _vibrateOnScan = MutableStateFlow(true)
     val vibrateOnScan: StateFlow<Boolean> = _vibrateOnScan.asStateFlow()
 
-    private val _soundOnScan = MutableStateFlow(prefs.getBoolean(KEY_SOUND, true))
+    private val _soundOnScan = MutableStateFlow(true)
     val soundOnScan: StateFlow<Boolean> = _soundOnScan.asStateFlow()
 
-    private val _autoCopy = MutableStateFlow(prefs.getBoolean(KEY_AUTO_COPY, false))
+    private val _autoCopy = MutableStateFlow(false)
     val autoCopy: StateFlow<Boolean> = _autoCopy.asStateFlow()
 
-    private val _autoOpenUrls = MutableStateFlow(prefs.getBoolean(KEY_AUTO_OPEN_URLS, false))
+    private val _autoOpenUrls = MutableStateFlow(false)
     val autoOpenUrls: StateFlow<Boolean> = _autoOpenUrls.asStateFlow()
 
-    private val _saveHistory = MutableStateFlow(prefs.getBoolean(KEY_SAVE_HISTORY, true))
+    private val _saveHistory = MutableStateFlow(true)
     val saveHistory: StateFlow<Boolean> = _saveHistory.asStateFlow()
 
-    private val _dataMinimization = MutableStateFlow(prefs.getBoolean(KEY_DATA_MINIMIZATION, true))
+    private val _dataMinimization = MutableStateFlow(true)
     val dataMinimization: StateFlow<Boolean> = _dataMinimization.asStateFlow()
 
-    private val _historyRetentionLimit = MutableStateFlow(prefs.getInt(KEY_RETENTION_LIMIT, 30))
+    private val _historyRetentionLimit = MutableStateFlow(30)
     val historyRetentionLimit: StateFlow<Int> = _historyRetentionLimit.asStateFlow()
 
-    private val _myProfile = MutableStateFlow(loadProfile())
+    private val _myProfile = MutableStateFlow(MyQrProfile())
     val myProfile: StateFlow<MyQrProfile> = _myProfile.asStateFlow()
+
+    init {
+        ioScope.launch {
+            _vibrateOnScan.value = prefs.getBoolean(KEY_VIBRATE, true)
+            _soundOnScan.value = prefs.getBoolean(KEY_SOUND, true)
+            _autoCopy.value = prefs.getBoolean(KEY_AUTO_COPY, false)
+            _autoOpenUrls.value = prefs.getBoolean(KEY_AUTO_OPEN_URLS, false)
+            _saveHistory.value = prefs.getBoolean(KEY_SAVE_HISTORY, true)
+            _dataMinimization.value = prefs.getBoolean(KEY_DATA_MINIMIZATION, true)
+            _historyRetentionLimit.value = prefs.getInt(KEY_RETENTION_LIMIT, 30)
+            _myProfile.value = loadProfile()
+        }
+    }
 
     fun setThemeMode(mode: String) {
         prefs.edit().putString(KEY_THEME_MODE, mode).apply()

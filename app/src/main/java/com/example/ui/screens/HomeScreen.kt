@@ -166,8 +166,12 @@ fun HomeScreen(
         }
     }
 
-    val searchCatalog = remember {
-        buildList {
+    val trimmedQuery = searchQuery.trim()
+    val isSearching = trimmedQuery.isNotEmpty()
+
+    val searchCatalog = remember(isSearching) {
+        if (!isSearching) emptyList()
+        else buildList {
             add(
                 HomeSearchEntry(
                     id = "scan_qr",
@@ -364,8 +368,6 @@ fun HomeScreen(
         }
     }
 
-    val trimmedQuery = searchQuery.trim()
-    val isSearching = trimmedQuery.isNotEmpty()
     val matchedTools = remember(trimmedQuery, searchCatalog) {
         if (trimmedQuery.isEmpty()) emptyList()
         else searchCatalog.filter { entry ->
@@ -410,7 +412,7 @@ fun HomeScreen(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Smart QR",
+                            text = "Smart Toolkit",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )

@@ -454,7 +454,7 @@ fun SettingsScreen(
 
                         Column {
                             Text(
-                                text = "Smart QR Scanner & Generator",
+                                text = "Smart Toolkit",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             )

@@ -1,10 +1,15 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,14 +61,11 @@ import com.example.ui.components.IdCardResultDialog
 import com.example.ui.components.ScanMode
 import com.example.ui.components.ScannerOverlay
 import com.example.util.BitmapUtils
+import androidx.compose.runtime.DisposableEffect
 import com.example.util.ParsedBarcodeResult
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
 import com.google.mlkit.vision.barcode.common.Barcode
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun ScannerScreen(
     isTorchOn: Boolean,
@@ -89,9 +91,32 @@ fun ScannerScreen(
     onDismissIdCard: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val hapticFeedback = LocalHapticFeedback.current
-    val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
+    var hasCameraPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasCameraPermission = granted
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasCameraPermission = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.CAMERA
+                ) == PackageManager.PERMISSION_GRANTED
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     var showBatchDialog by remember { mutableStateOf(false) }
     var captureFrameProvider by remember { mutableStateOf<(() -> Bitmap?)?>(null) }
@@ -115,8 +140,8 @@ fun ScannerScreen(
     }
 
     LaunchedEffect(Unit) {
-        if (!cameraPermissionState.status.isGranted) {
-            cameraPermissionState.launchPermissionRequest()
+        if (!hasCameraPermission) {
+            permissionLauncher.launch(Manifest.permission.CAMERA)
         }
     }
 
@@ -125,7 +150,7 @@ fun ScannerScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        if (cameraPermissionState.status.isGranted) {
+        if (hasCameraPermission) {
             // Live CameraX Feed
             CameraPreviewView(
                 isTorchOn = isTorchOn,
@@ -287,7 +312,7 @@ fun ScannerScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Button(
-                    onClick = { cameraPermissionState.launchPermissionRequest() },
+                    onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                     modifier = Modifier.testTag("grant_camera_permission_button")
                 ) {
                     Text("Grant Permission")

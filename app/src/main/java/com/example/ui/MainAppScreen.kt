@@ -49,10 +49,6 @@ fun MainAppScreen(
 
     val allScans by viewModel.allScans.collectAsStateWithLifecycle()
     val recentScans by viewModel.recentScans.collectAsStateWithLifecycle()
-    val historyItems by viewModel.historyItems.collectAsStateWithLifecycle()
-    val favoriteScans by viewModel.favoriteScans.collectAsStateWithLifecycle()
-    val historySearchQuery by viewModel.historySearchQuery.collectAsStateWithLifecycle()
-    val historyTypeFilter by viewModel.historyTypeFilter.collectAsStateWithLifecycle()
     val pendingPdfTool by viewModel.pendingPdfTool.collectAsStateWithLifecycle()
     val pendingOfflineToolTab by viewModel.pendingOfflineToolTab.collectAsStateWithLifecycle()
 
@@ -75,7 +71,6 @@ fun MainAppScreen(
 
     val scanErrorMessage by viewModel.scanErrorMessage.collectAsStateWithLifecycle()
     val pendingAutoOpenUrl by viewModel.pendingAutoOpenUrl.collectAsStateWithLifecycle()
-    val myProfile by viewModel.myProfile.collectAsStateWithLifecycle()
 
     LaunchedEffect(currentScreen, activeResult) {
         if (currentScreen == AppScreen.RESULT_DETAIL && activeResult == null) {
@@ -235,6 +230,9 @@ fun MainAppScreen(
                         }
 
                         AppScreen.HISTORY -> {
+                            val historyItems by viewModel.historyItems.collectAsStateWithLifecycle()
+                            val historySearchQuery by viewModel.historySearchQuery.collectAsStateWithLifecycle()
+                            val historyTypeFilter by viewModel.historyTypeFilter.collectAsStateWithLifecycle()
                             HistoryScreen(
                                 items = historyItems,
                                 searchQuery = historySearchQuery,
@@ -252,6 +250,7 @@ fun MainAppScreen(
                         }
 
                         AppScreen.FAVORITES -> {
+                            val favoriteScans by viewModel.favoriteScans.collectAsStateWithLifecycle()
                             FavoritesScreen(
                                 items = favoriteScans,
                                 onOpenItem = { viewModel.openSavedItem(it) },
@@ -263,6 +262,7 @@ fun MainAppScreen(
                         }
 
                         AppScreen.MY_QR -> {
+                            val myProfile by viewModel.myProfile.collectAsStateWithLifecycle()
                             MyQrScreen(
                                 profile = myProfile,
                                 onSaveProfile = { profile ->

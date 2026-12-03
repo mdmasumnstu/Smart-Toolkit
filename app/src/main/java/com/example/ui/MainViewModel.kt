@@ -40,10 +40,10 @@ import com.example.util.DataMinimizationHelper
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val database = AppDatabase.getInstance(application)
-    val repository = ScanRepository(database.scanDao())
+    private val database by lazy { AppDatabase.getInstance(application) }
+    val repository by lazy { ScanRepository(database.scanDao()) }
     val settingsManager = AppSettingsManager(application)
-    private val feedbackHelper = FeedbackHelper(application)
+    private val feedbackHelper by lazy { FeedbackHelper(application) }
 
     private val imageBarcodeScanner by lazy {
         BarcodeScanning.getClient(
@@ -54,8 +54,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     init {
-        // Data minimization & cache cleanup at launch (runs asynchronously on IO thread)
+        // Defer data minimization & cache cleanup slightly so cold start UI & initial scans load uncontested
         viewModelScope.launch(Dispatchers.IO) {
+            kotlinx.coroutines.delay(1500)
             try {
                 if (settingsManager.dataMinimization.value) {
                     DataMinimizationHelper.applyDataMinimization(
@@ -113,27 +114,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val historyTypeFilter: StateFlow<CodeType?> = _historyTypeFilter.asStateFlow()
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val historyItems: StateFlow<List<ScanItem>> = combine(_historySearchQuery, _historyTypeFilter) { query, typeFilter ->
-        query to typeFilter
-    }.flatMapLatest { (query, typeFilter) ->
-        val baseFlow = if (query.isBlank()) {
-            repository.allScans
-        } else {
-            repository.searchScans(query)
-        }
-        baseFlow.map { list ->
-            if (typeFilter == null) list else list.filter { it.codeType == typeFilter }
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val historyItems: StateFlow<List<ScanItem>> by lazy {
+        combine(_historySearchQuery, _historyTypeFilter) { query, typeFilter ->
+            query to typeFilter
+        }.flatMapLatest { (query, typeFilter) ->
+            val baseFlow = if (query.isBlank()) {
+                repository.allScans
+            } else {
+                repository.searchScans(query)
+            }
+            baseFlow.map { list ->
+                if (typeFilter == null) list else list.filter { it.codeType == typeFilter }
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val allScans: StateFlow<List<ScanItem>> = repository.allScans
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allScans: StateFlow<List<ScanItem>> by lazy {
+        repository.allScans
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val recentScans: StateFlow<List<ScanItem>> = repository.recentScans
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val recentScans: StateFlow<List<ScanItem>> by lazy {
+        allScans.map { it.take(5) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
-    val favoriteScans: StateFlow<List<ScanItem>> = repository.favoriteScans
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val favoriteScans: StateFlow<List<ScanItem>> by lazy {
+        repository.favoriteScans
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
     // Settings
     val themeMode = settingsManager.themeMode

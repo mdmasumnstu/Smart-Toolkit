@@ -1,6 +1,6 @@
 {
-  "name": "Smart QR Scanner & Generator",
-  "description": "A complete, modern offline QR code and barcode scanner and generator utility with smart detection, customization, and local history.",
+  "name": "Smart Toolkit",
+  "description": "An offline all-in-one Smart Toolkit with QR/barcode scanner & generator, PDF document studio, ID card scanner & photo maker, and privacy utilities.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
